@@ -83,6 +83,11 @@ form{display:flex;gap:8px}
 <ul class="log" id="log"></ul><p class="note" id="miss"></p>
 <div class="row"><button id="copy">Copy my score</button><button id="again" class="alt">Random flight</button></div>
 <p class="note" style="margin-top:14px">Points are a set estimate of how rare each answer is. Today's flight sends your score, answers and a random player ID to the shared board. No name or email.</p></div>
+<style>
+/* The pixel font's 2, 5 and 8 look alike, so numbers use the plain face */
+#alt b,#got b,#card #rank,#top{font-family:"Chakra Petch","Trebuchet MS",sans-serif;font-weight:600}
+#alt b{font-size:19px}#card #rank{font-size:clamp(22px,5.8vw,31px)}
+</style>
 </section></main>
 <script src="data.js"></script>
 <script>
