@@ -105,7 +105,7 @@ function get(i){if(cache.has(i))return cache.get(i);const p=ALL[i],drop=new Set(
     mine.forEach((x,i)=>put(x.al,Math.max(10,Math.min(100,T5(10+90*(.6*(x.f-lo)/(hi-lo||1)+.4*i/N)))),p.t==='ap'?x.al.at(-1):x.al[1]));
     if(p.t==='ap')list.forEach((o,i)=>{for(const w of norm(mine[i].al.at(-1)).split(/\s+/))if(w.length>3&&!drop.has(w)&&!DULL.has(w)&&!m.has(w))m.set(w,o)});
     const inn=new Set(p.ix);R.forEach((x,i)=>{if(!inn.has(i))for(const a of x.al){const k=norm(a).replace(/ /g,'');if(!m.has(k))bad.add(k)}})}
-  const o={id:p.id,q:p.q,strip,m,list,bad,ap:p.t==='ap'};cache.set(i,o);return o}
+  const o={id:p.id,q:p.q,study:p.c==='ifr'||p.c==='pvt',strip,m,list,bad,ap:p.t==='ap'};cache.set(i,o);return o}
 function dist(a,b){let p2,p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++){const same=a[i-1]===b[j-1];c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(same?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c[j]=Math.min(c[j],p2[j-2]+1)}p2=p;p=c}return p[b.length]}
 // Real things that are wrong answers, so autocorrect never turns them into a right one.
 const WRONG=new Set('southwest delta united american alaska spirit frontier jetblue hawaiian allegiant breeze avelo suncountry skywest envoy horizon airbus boeing embraer bombardier dassault gulfstream learjet convair'.split(' '));
@@ -114,6 +114,7 @@ const digits=x=>x.replace(/\D/g,''),letters=x=>x.replace(/\d/g,'');
 function match(p,s){const full=norm(s).replace(/ /g,''),k=p.strip(s),hit=x=>x&&p.m.get(x);
   let o=hit(full)||hit(k)||hit(k.replace(/e?s$/,''))||hit(k+'s')||hit(k.replace(/(\d)[a-z]$/,'$1'));if(o)return{o};
   for(const w of norm(s).replace(/\b([a-z]{1,3}) (?=\d)/g,'$1').split(/\s+/))if(/\d{2}/.test(w)&&w.length>2&&(o=hit(w)||hit(w.replace(/(\d)[a-z]{1,2}$/,'$1'))))return{o};
+  if(p.study&&!/\b(no|not|non|without|never)\b/i.test(s)){const W=norm(s).split(/\s+/);if(W.length<8)for(let n=W.length-1;n>0;n--)for(let i=0;i+n<=W.length;i++){const x=W.slice(i,i+n).join('');if(x.length>4&&(o=hit(x)))return{o}}}
   if(WRONG.has(full)||WRONG.has(k)||p.bad.has(full)||p.bad.has(k))return null;
   let best=99,found=new Set();
   for(const q of new Set([k,full])){const L=letters(q).length;if(L<4)continue;
@@ -122,14 +123,14 @@ function match(p,s){const full=norm(s).replace(/ /g,''),k=p.strip(s),hit=x=>x&&p
   const f=[...found];return!f.length?null:f.length===1?{o:f[0],fixed:true}:{maybe:f.slice(0,3)}}
 const find=(p,s)=>match(p,s)?.o;
 const UP=new Set('papi vasi reil waas atis awos asos adiz trsa hirl malsr odals nasa iata icao aopa nbaa easa natca alpa egpws taws tcas rvsm metar taf elt'.split(' ')),LOW=new Set('fan tie oil fog ice hub fin pin wow air cap hat mid low box fox cub bus tag tar hop sky red one tap jin rex zip go'.split(' '));
-const cap=s=>UP.has(s)||(s.length<4&&!LOW.has(s))||/\d/.test(s.split(' ')[0])||/^[^aeiouy ]{1,5}$/.test(s)?s.replace(/^\S+/,w=>w.toUpperCase()):s.replace(/(^|[ -])([a-z])/g,(_,a,b)=>a+b.toUpperCase());
+const cap=s=>/^(1[0-3]\d|243) \d{1,3}$/.test(s)?s.replace(' ','.'):/^\d+( \d+)+$/.test(s)?s.replace(/ /g,'-'):UP.has(s)||(s.length<4&&!LOW.has(s))||/\d/.test(s.split(' ')[0])||/^[^aeiouy ]{1,5}$/.test(s)?s.replace(/^\S+/,w=>w.toUpperCase()):s.replace(/(^|[ -])([a-z])/g,(_,a,b)=>a+b.toUpperCase());
 const show=(o,input)=>input?(/[A-Z]/.test(input)?input:cap(input)):o.nick===undefined||!o.code?cap(o.n):o.nick&&o.nick.length>3&&o.nick!==o.n&&!/\d/.test(o.nick)?cap(o.n)+' ('+cap(o.nick)+')':cap(o.n);
 const day=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
-const SLOTS=['kn','ac','ap','kn','al','ac','kn'],byCat={};ALL.forEach((p,i)=>(byCat[p.c]??=[]).push(i));
+const SLOTS=['pvt','ac','ifr','pvt','trip','ifr','kn'],byCat={};ALL.forEach((p,i)=>(byCat[p.c]??=[]).push(i));
 function mix(a,r){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 // Daily set: each category walks its whole shuffled deck before anything repeats.
-function daySet(d){const used={};return SLOTS.map(c=>{const deck=byCat[c],per=SLOTS.filter(x=>x===c).length,at=d*per+(used[c]=(used[c]??-1)+1);return mix(deck,rng(c.charCodeAt(0)*31+c.charCodeAt(1)))[at%deck.length]})}
-function freeSet(){const t={};return SLOTS.map(c=>(t[c]??=mix(byCat[c],Math.random)).pop())}
+function daySet(d){const used={};return SLOTS.map(c=>{let per=SLOTS.filter(x=>x===c).length,at=d*per+(used[c]=(used[c]??-1)+1);if(c==='trip'){c=d%2?'al':'ap';at=Math.floor(d/2)}const deck=byCat[c];return mix(deck,rng(c.charCodeAt(0)*31+c.charCodeAt(1)))[at%deck.length]})}
+function freeSet(){const t={};return SLOTS.map(c=>c==='trip'?(Math.random()<.5?'al':'ap'):c).map(c=>(t[c]??=mix(byCat[c],Math.random)).pop())}
 function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 let goal=0,alt=0,frame=0;
