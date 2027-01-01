@@ -4,7 +4,7 @@
 <title>Rare Air</title>
 <meta name="description" content="Seven aviation prompts a day. The rarer your answer, the higher you climb.">
 <meta property="og:title" content="Rare Air"><meta property="og:description" content="Seven aviation prompts a day. The rarer your answer, the higher you climb.">
-<meta name="claude:search" content="Rare Air is an aviation trivia game. Players get seven open-ended flying prompts, 25 seconds each, and climb higher for rarer correct answers, up to 70,000 feet. Close misspellings are corrected, an AI judge rules on unlisted answers, and daily scores are shared. It looks like a late 1980s pixel-art flight simulator, with a sprite airplane, dithered sky and beveled cockpit panel. A daily rare-answer word game in the style of Krillion, for pilots and avgeeks.">
+<meta name="claude:search" content="Rare Air is an aviation trivia game. Players get seven open-ended pilot-knowledge prompts, from student pilot to airline,, 25 seconds each, and climb higher for rarer correct answers, up to 70,000 feet. Close misspellings are corrected, unlisted answers can be counted on your word, and daily scores are shared. It looks like a late 1980s pixel-art flight simulator, with a sprite airplane, dithered sky and beveled cockpit panel. A daily rare-answer word game in the style of Krillion, for pilots and avgeeks.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Chakra+Petch:wght@400;600&display=swap">
 <style>
 :root{color-scheme:light;--ink:#1c1a17;--panel:#bdb7a2;--hi:#e6e1cf;--lo:#77715f;--red:#c22f1b;--yel:#f4bd3a;--cream:#fff3d2;--big:"Pixelify Sans","Courier New",monospace}
@@ -82,14 +82,14 @@ form{display:flex;gap:8px}
 <form id="sign" hidden><label for="ini">Sign the board with 3 initials</label><input id="ini" maxlength="3" autocomplete="off" autocorrect="off" spellcheck="false"><button>Sign</button><p id="signmsg" role="status"></p></form></div>
 <ul class="log" id="log"></ul><p class="note" id="miss"></p>
 <div class="row"><button id="copy">Copy my score</button><button id="again" class="alt">Random flight</button></div>
-<p class="note" style="margin-top:14px">Points are a set estimate of how rare each answer is. Today's flight sends your score, answers and a random player ID to the shared board. Answers the game doesn't know go to an AI judge. No name or email.</p></div>
+<p class="note" style="margin-top:14px">Points are a set estimate of how rare each answer is. Today's flight sends your score, answers and a random player ID to the shared board.  No name or email.</p></div>
 <style>
 /* The pixel font's 2, 5 and 8 look alike, so numbers use the plain face */
 #alt b,#got b,#card #rank,#top{font-family:"Chakra Petch","Trebuchet MS",sans-serif;font-weight:600}
 #alt b{font-size:19px}#card #rank{font-size:clamp(22px,5.8vw,31px)}
 </style>
 </section></main>
-<script src="data.js"></script>
+<script src="data.js?v=6"></script>
 <script>
 {
 const $=i=>document.getElementById(i),norm=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g,(c)=>/[-\/.,&]/.test(c)?' ':'').trim();
@@ -123,7 +123,8 @@ const show=(o,input)=>input?(/[A-Z]/.test(input)?input:cap(input)):o.nick===unde
 const day=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
 function mix(a,r){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 // Daily set: walks the whole shuffled deck before anything repeats.
-const DECK=mix(ALL.map((_,i)=>i),rng(747));
+// Student, instrument and pro prompts are spread evenly so every day gets a mix.
+const DECK=(()=>{const r=rng(747),out=[];for(const c of'SIP'){const g=mix(ALL.map((_,i)=>i).filter(i=>ALL[i].c===c),r);g.forEach((x,k)=>out.push([(k+r()*.9)/g.length,x]))}return out.sort((a,b)=>a[0]-b[0]).map(x=>x[1])})();
 function daySet(d){return Array.from({length:7},(_,i)=>DECK[(d*7+i)%DECK.length])}
 function freeSet(){return mix(ALL.map((_,i)=>i),Math.random).slice(0,7)}
 function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -138,7 +139,7 @@ function view(v){S.view=v;$('pips').hidden=v==='home';$('app').classList.toggle(
 function home(){const d=load('rareair-day'),b=load('rareair-best');$('best').textContent=(d&&d.day===day()?`Today's flight: ${feet(d.pts)}. Only your first try is kept. `:'')+(b?`Your best: ${feet(b)}.`:'');view('home')}
 function start(daily){const d=day();S={view:'play',set:daily?daySet(d):freeSet(),i:0,log:[],daily,miss:[],day:d};ask()}
 function ask(left=LIM){const p=get(S.set[S.i]);$('num').textContent=`Prompt ${S.i+1} of 7`;$('q').textContent=p.q;$('ans').value='';$('msg').textContent='';S.last='';busy=false;$('anyway').hidden=true;view('play');$('ans').focus();end=Date.now()+left;clearInterval(tick);tick=setInterval(run_,100);run_()}
-function run_(){const l=Math.max(0,end-Date.now());$('sec').textContent=Math.ceil(l/1000)+' s';$('bar').style.clipPath=`inset(0 ${100-Math.ceil(l/1000)*4}% 0 0)`;$('time').classList.toggle('low',l<7000);if(!l){const s=$('ans').value.trim(),m=s?match(get(S.set[S.i]),s):null;m?.o?done(m.o,s,m.fixed):s.length>1&&s!==S.last?judge(s,0):done(null)}}
+function run_(){const l=Math.max(0,end-Date.now());$('sec').textContent=Math.ceil(l/1000)+' s';$('bar').style.clipPath=`inset(0 ${100-Math.ceil(l/1000)*4}% 0 0)`;$('time').classList.toggle('low',l<7000);if(!l){const s=$('ans').value.trim(),m=s?match(get(S.set[S.i]),s):null;m?.o?done(m.o,s,m.fixed):s.length>1&&s!==S.last?unknown(s,0):done(null)}}
 function done(o,said,fixed){clearInterval(tick);const p=get(S.set[S.i]);S.log.push({q:p.q,said:o?show(o,fixed?null:said):'No answer',typed:fixed?said:'',pts:o?o.pts:0,id:p.id,key:o?norm(o.n).slice(0,60):''});result(o)}
 function result(o){const p=get(S.set[S.i]),l=S.log[S.i],top=mix([...p.list.filter(x=>x.top),...(p.big?p.T.flatMap(t=>t.list.filter(x=>x.pts>40&&x.pts<85)):[])].filter(x=>x!==o&&x.pts>Math.max(l.pts,30)),Math.random).slice(0,3);
   $('got').innerHTML='<b></b><span></span>';$('got').firstChild.textContent=l.pts?'+'+feet(l.pts):"Time's up";
@@ -165,19 +166,12 @@ $('daily').onclick=()=>start(true);$('free').onclick=$('again').onclick=()=>star
 $('next').onclick=()=>{if(S.i<6){S.i++;ask()}else finish()};
 const CLAIM=20;
 function claim(s){clearInterval(tick);S.miss=S.miss.filter(x=>x!==s);done({n:'claim '+s,pts:CLAIM},s)}
-// The game doesn't know this one: stop the clock and ask the AI judge. left = time to give back.
-async function judge(s,left){if(busy)return;busy=true;clearInterval(tick);const run=S,at=S.i;$('msg').textContent='Checking with the tower...';$('ans').disabled=$('go').disabled=true;let v=null;
-  const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
-  try{const r=await fetch(API.replace('/rest/v1/rpc/','/functions/v1/judge'),{method:'POST',headers:{apikey:KEY,'content-type':'application/json'},body:JSON.stringify({q:get(S.set[S.i]).id,a:s,player:me()}),signal:c.signal});if(r.ok)v=await r.json()}catch{}finally{clearTimeout(t)}
-  busy=false;$('ans').disabled=$('go').disabled=false;if(S!==run||S.i!==at||S.view!=='play')return;
-  if(v?.ok)return done({n:s,pts:v.pts,judged:true},s);
-  S.last=v?.ok===false?'':s;if(!S.miss.includes(s))S.miss.push(s);
-  if(left<=0)return done(null);
-  $('msg').textContent=v?.ok===false?`The tower says "${s}" doesn't fit. Try another.`:`"${s}" isn't in the logbook yet. Try another, or count it.`;$('anyway').hidden=!S.last;
-  end=Date.now()+left;tick=setInterval(run_,100);$('ans').focus();$('ans').select()}
+// The game doesn't know this one. left = time still on the clock.
+function unknown(s,left){S.last=s;if(!S.miss.includes(s))S.miss.push(s);if(left<=0)return done(null);
+  $('msg').textContent=`"${s}" isn't in the logbook yet. Try another, or count it.`;$('anyway').hidden=false;end=Date.now()+left;$('ans').focus();$('ans').select()}
 $('anyway').onclick=()=>S.last&&claim(S.last);
 $('claim').onclick=()=>{const s=S.last,l=S.log[S.i];if(!s||l.pts)return;S.miss=S.miss.filter(x=>x!==s);Object.assign(l,{said:cap(s),pts:CLAIM,key:('claim '+norm(s)).slice(0,60)});S.last='';result(null);sky()};
-$('f').onsubmit=e=>{e.preventDefault();const s=$('ans').value.trim();if(!s||busy||S.view!=='play')return;const m=match(get(S.set[S.i]),s);if(m?.o)return done(m.o,s,m.fixed);judge(s,Math.max(1500,end-Date.now()))};
+$('f').onsubmit=e=>{e.preventDefault();const s=$('ans').value.trim();if(!s||busy||S.view!=='play')return;const m=match(get(S.set[S.i]),s);if(m?.o)return done(m.o,s,m.fixed);unknown(s,Math.max(1500,end-Date.now()))};
 $('copy').onclick=()=>{const t=`Rare Air${S.daily?'':' (random flight)'}: ${feet(total())}\n`+S.log.map(x=>x.pts>=70?'🟪':x.pts>=40?'🟦':x.pts?'⬜':'⬛').join('')+(window.claude||!location.protocol.startsWith('http')?'':'\n'+location.origin+location.pathname);navigator.clipboard.writeText(t).then(()=>$('copy').textContent='Copied',()=>$('copy').textContent="Couldn't copy here")};
 // scenery: a low-res canvas, scaled up 2x with hard pixels
 $('ticks').innerHTML=Array.from({length:17},(_,i)=>`<span style="bottom:calc(50% + ${i*64}px)">${(i*5000).toLocaleString('en-US')}</span>`).join('');
