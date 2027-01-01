@@ -4,7 +4,7 @@
 <title>Rare Air</title>
 <meta name="description" content="Seven aviation prompts a day. The rarer your answer, the higher you climb.">
 <meta property="og:title" content="Rare Air"><meta property="og:description" content="Seven aviation prompts a day. The rarer your answer, the higher you climb.">
-<meta name="claude:search" content="Rare Air is an aviation trivia game. Players get seven open-ended flying prompts, 25 seconds each, and climb higher for rarer correct answers, up to 70,000 feet. Close misspellings are corrected and daily scores are shared. It looks like a late 1980s pixel-art flight simulator, with a sprite airplane, dithered sky and beveled cockpit panel. A daily rare-answer word game in the style of Krillion, for pilots and avgeeks.">
+<meta name="claude:search" content="Rare Air is an aviation trivia game. Players get seven open-ended flying prompts, 25 seconds each, and climb higher for rarer correct answers, up to 70,000 feet. Close misspellings are corrected, an AI judge rules on unlisted answers, and daily scores are shared. It looks like a late 1980s pixel-art flight simulator, with a sprite airplane, dithered sky and beveled cockpit panel. A daily rare-answer word game in the style of Krillion, for pilots and avgeeks.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Chakra+Petch:wght@400;600&display=swap">
 <style>
 :root{color-scheme:light;--ink:#1c1a17;--panel:#bdb7a2;--hi:#e6e1cf;--lo:#77715f;--red:#c22f1b;--yel:#f4bd3a;--cream:#fff3d2;--big:"Pixelify Sans","Courier New",monospace}
@@ -69,8 +69,8 @@ form{display:flex;gap:8px}
 <p style="margin:0">Seven flying prompts, 25 seconds each. A correct answer everyone knows gets you off the runway. One almost nobody thinks of is worth 10,000 ft. Ceiling is 70,000.</p></div>
 <div class="row"><button id="daily">Fly today's 7</button><button id="free" class="alt">Random flight</button></div>
 <p class="note" id="best" style="margin-top:14px"></p></div>
-<div id="play" hidden><div class="crt"><div class="meta"><span id="num"></span><span id="sec"></span></div><h2 id="q"></h2><div id="time"><i id="bar"></i></div></div><form id="f"><input id="ans" aria-label="Your answer" placeholder="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button>Send</button></form><p id="msg" role="status"></p></div>
-<div id="res" hidden><div class="crt"><p id="got" role="status"></p></div><p id="could"></p><button id="next">Next prompt</button></div>
+<div id="play" hidden><div class="crt"><div class="meta"><span id="num"></span><span id="sec"></span></div><h2 id="q"></h2><div id="time"><i id="bar"></i></div></div><form id="f"><input id="ans" aria-label="Your answer" placeholder="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button id="go">Send</button></form><p id="msg" role="status"></p><button id="anyway" class="alt" hidden>Count it anyway (2,000 ft)</button></div>
+<div id="res" hidden><div class="crt"><p id="got" role="status"></p></div><p id="could"></p><div class="row"><button id="next">Next prompt</button><button id="claim" class="alt" hidden></button></div></div>
 <div id="end" hidden><h2 id="rank"></h2><div class="crt" style="padding:10px"><canvas id="prof" role="img" aria-label="Your climb, prompt by prompt"></canvas><div class="nums"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span></div></div><style>
 #pct{margin:0!important;font-size:19px;color:var(--yel)}
 #hist{display:flex;align-items:flex-end;gap:3px;height:84px;margin-top:12px}#hist i{flex:1;background:#4a8fd0}#hist .me{background:#e0431f}
@@ -82,7 +82,7 @@ form{display:flex;gap:8px}
 <form id="sign" hidden><label for="ini">Sign the board with 3 initials</label><input id="ini" maxlength="3" autocomplete="off" autocorrect="off" spellcheck="false"><button>Sign</button><p id="signmsg" role="status"></p></form></div>
 <ul class="log" id="log"></ul><p class="note" id="miss"></p>
 <div class="row"><button id="copy">Copy my score</button><button id="again" class="alt">Random flight</button></div>
-<p class="note" style="margin-top:14px">Points are a set estimate of how rare each answer is. Today's flight sends your score, answers and a random player ID to the shared board. No name or email.</p></div>
+<p class="note" style="margin-top:14px">Points are a set estimate of how rare each answer is. Today's flight sends your score, answers and a random player ID to the shared board. Answers the game doesn't know go to an AI judge. No name or email.</p></div>
 <style>
 /* The pixel font's 2, 5 and 8 look alike, so numbers use the plain face */
 #alt b,#got b,#card #rank,#top{font-family:"Chakra Petch","Trebuchet MS",sans-serif;font-weight:600}
@@ -93,47 +93,42 @@ form{display:flex;gap:8px}
 <script>
 {
 const $=i=>document.getElementById(i),norm=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g,(c)=>/[-\/.,&]/.test(c)?' ':'').trim();
-// Prompts compile on first use. "ix" prompts point into a shared table, "a" prompts carry their own list.
-const rows={};for(const t in TABLES)rows[t]=TABLES[t].map(([a,f])=>({al:a.split('|'),f}));
-const DULL=new Set('north south east west northern southern eastern western central city metro metropolitan john saint santa force base army naval station memorial national executive general island islands river lake valley area port airpark airfield'.split(' '));
-const ALL=PROMPTS,cache=new Map(),T5=n=>Math.round(n/5)*5;
-function get(i){if(cache.has(i))return cache.get(i);const p=ALL[i],drop=new Set(p.d.split(' ')),long=[...drop].filter(d=>d.length>6),
-  strip=s=>norm(s).split(/\s+/).filter(w=>!drop.has(w)&&!(w.length>6&&long.some(d=>dist(w,d)<2))).join('');
-  const m=new Map(),list=[],bad=new Set(),put=(al,pts,nick)=>{const o={n:al[0],nick,pts,code:!!p.t};if(p.t==='ap')o.n=o.n.toUpperCase();list.push(o);for(const a of al)for(const key of[norm(a).replace(/ /g,''),strip(a)])if(key&&!m.has(key))m.set(key,o)};
-  if(p.a)p.a.split(';').forEach(t=>{const k=t.indexOf(':');t.slice(k+1).split(',').forEach(x=>{const al=x.split('|');put(al,+t.slice(0,k))})});
-  else{const R=rows[p.t],mine=p.ix.map(i=>R[i]).sort((a,b)=>a.f-b.f),lo=mine[0].f,hi=mine.at(-1).f,N=mine.length-1;
-    mine.forEach((x,i)=>put(x.al,Math.max(10,Math.min(100,T5(10+90*(.6*(x.f-lo)/(hi-lo||1)+.4*i/N)))),p.t==='ap'?x.al.at(-1):x.al[1]));
-    if(p.t==='ap')list.forEach((o,i)=>{for(const w of norm(mine[i].al.at(-1)).split(/\s+/))if(w.length>3&&!drop.has(w)&&!DULL.has(w)&&!m.has(w))m.set(w,o)});
-    const inn=new Set(p.ix);R.forEach((x,i)=>{if(!inn.has(i))for(const a of x.al){const k=norm(a).replace(/ /g,'');if(!m.has(k))bad.add(k)}})}
-  const o={id:p.id,q:p.q,study:p.c==='ifr'||p.c==='pvt',strip,m,list,bad,ap:p.t==='ap'};cache.set(i,o);return o}
+// Prompts compile on first use. "h" is the prompt's own list (groups, common to rare), "t" names big shared lists.
+const ALL=PROMPTS,cache=new Map(),T5=n=>Math.round(n/5)*5,tails={};
+const DROP=new Set('a an the some my your our their his her its of to and with for in on at is it im from that this'.split(' '));
+const DULL=new Set('north south east west northern southern eastern western central city metro metropolitan john saint santa force base army naval station memorial national executive general island islands river lake valley area port airpark airfield airport international regional municipal field county'.split(' '));
+const flat=a=>norm(a).replace(/ /g,''),strip=s=>norm(s).split(/\s+/).filter(w=>!DROP.has(w)).join('');
+function tail(t){return tails[t]??=(()=>{const m=new Map(),list=[];TAILS[t].split(';').forEach(g=>{const k=g.indexOf(':'),pts=+g.slice(0,k);g.slice(k+1).split(',').forEach(x=>{const al=x.split('|'),o={n:al[0],pts,code:t==='airport'||t==='ac',nick:t==='airport'?al.at(-1):t==='ac'?al[1]:undefined,t};list.push(o);
+    for(const a of al)for(const key of[flat(a),strip(a)])if(key&&!m.has(key))m.set(key,o);if(t==='airport'){for(const w of norm(al.at(-1)).split(/\s+/))if(w.length>3&&!DULL.has(w)&&!m.has(w))m.set(w,o)}})});return{m,list}})()}
+function get(i){if(cache.has(i))return cache.get(i);const p=ALL[i],m=new Map(),list=[],G=p.h?p.h.split(',').map(g=>g.split('|')):[];
+  G.forEach((al,i)=>al.forEach((a,j)=>{const pts=Math.max(10,Math.min(100,T5(10+55*(G.length>1?i/(G.length-1):0)+45*Math.max(0,j-1)/Math.max(12,al.length)))),o={n:a,pts,top:j<2};list.push(o);for(const key of[flat(a),strip(a)])if(key&&!m.has(key))m.set(key,o)}));
+  const T=p.t.map(tail),o={id:p.id,q:p.q,m,list,T,big:!G.length||['name-a-city-you-could-fly-to','name-a-country-you-could-fly-to'].includes(p.id)};cache.set(i,o);return o}
 function dist(a,b){let p2,p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++){const same=a[i-1]===b[j-1];c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(same?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c[j]=Math.min(c[j],p2[j-2]+1)}p2=p;p=c}return p[b.length]}
-// Real things that are wrong answers, so autocorrect never turns them into a right one.
-const WRONG=new Set('southwest delta united american alaska spirit frontier jetblue hawaiian allegiant breeze avelo suncountry skywest envoy horizon airbus boeing embraer bombardier dassault gulfstream learjet convair'.split(' '));
 const digits=x=>x.replace(/\D/g,''),letters=x=>x.replace(/\d/g,'');
-// Returns {o} for a match, {o,fixed:true} for a corrected one, {maybe:[a,b]} for a tie, or null.
-function match(p,s){const full=norm(s).replace(/ /g,''),k=p.strip(s),hit=x=>x&&p.m.get(x);
-  let o=hit(full)||hit(k)||hit(k.replace(/e?s$/,''))||hit(k+'s')||hit(k.replace(/(\d)[a-z]$/,'$1'));if(o)return{o};
-  for(const w of norm(s).replace(/\b([a-z]{1,3}) (?=\d)/g,'$1').split(/\s+/))if(/\d{2}/.test(w)&&w.length>2&&(o=hit(w)||hit(w.replace(/(\d)[a-z]{1,2}$/,'$1'))))return{o};
-  if(p.study&&!/\b(no|not|non|without|never)\b/i.test(s)){const W=norm(s).split(/\s+/);if(W.length<8)for(let n=W.length-1;n>0;n--)for(let i=0;i+n<=W.length;i++){const x=W.slice(i,i+n).join('');if(x.length>4&&(o=hit(x)))return{o}}}
-  if(WRONG.has(full)||WRONG.has(k)||p.bad.has(full)||p.bad.has(k))return null;
-  let best=99,found=new Set();
-  for(const q of new Set([k,full])){const L=letters(q).length;if(L<4)continue;
-    for(const[x,v]of p.m){const X=letters(x).length;if(X<4||digits(x)!==digits(q))continue;const n=Math.min(L,X),max=n>=11?3:n>=7?2:1;if(Math.abs(q.length-x.length)>max)continue;
-      const d=dist(q,x);if(d>max||(d>1&&q[0]!==x[0]))continue;if(d<best){best=d;found=new Set([v])}else if(d===best)found.add(v)}}
-  const f=[...found];return!f.length?null:f.length===1?{o:f[0],fixed:true}:{maybe:f.slice(0,3)}}
+// Returns {o} for a match, {o,fixed:true} for a corrected one, or null when the game doesn't know it.
+function match(p,s){const look=x=>{if(!x)return;let o=p.m.get(x);if(o)return o;for(const t of p.T)if(o=t.m.get(x))return o},
+  forms=x=>{const f=[x,x.replace(/s$/,''),x.replace(/es$/,''),x.replace(/ies$/,'y'),x+'s'];if(/ing$/.test(x)){const b=x.slice(0,-3);f.push(b,b+'e',b.replace(/(.)\1$/,'$1'))}else f.push(x+'ing');if(/\d[a-z]$/.test(x))f.push(x.slice(0,-1));return f},
+  hit=x=>{for(const f of forms(x)){const o=f.length>1&&look(f);if(o)return o}};
+  const full=flat(s),k=strip(s);let o=hit(full)||hit(k);if(o)return{o};
+  // part of a longer answer: "a big suitcase", "gold seal cfi"
+  const W=norm(s).split(/\s+/);if(W.length>1&&W.length<9&&!/\b(no|not|non|without|never)\b/i.test(s))for(let n=W.length-1;n>0;n--)for(let i=W.length-n;i>=0;i--){const ws=W.slice(i,i+n);if(ws.every(w=>DROP.has(w)))continue;const x=ws.join('');if(x.length>2&&(o=hit(x))&&(x.length>3||p.m.has(x)))return{o}}
+  let best=99,found=null;
+  const near=(map,min)=>{for(const q of new Set([k,full])){const L=letters(q).length;if(L<min)continue;for(const[x,v]of map){const X=letters(x).length;if(X<min||Math.abs(q.length-x.length)>3||digits(x)!==digits(q))continue;const n=Math.min(L,X),max=n>=11?3:n>=7?2:1;if(Math.abs(q.length-x.length)>max)continue;const d=dist(q,x);if(d>max||(d>1&&q[0]!==x[0]))continue;if(d<best){best=d;found=v}}}};
+  near(p.m,4);if(!found)for(const t of p.T)near(t.m,p.big?5:7);
+  return found?{o:found,fixed:true}:null}
 const find=(p,s)=>match(p,s)?.o;
 const UP=new Set('papi vasi reil waas atis awos asos adiz trsa hirl malsr odals nasa iata icao aopa nbaa easa natca alpa egpws taws tcas rvsm metar taf elt'.split(' ')),LOW=new Set('fan tie oil fog ice hub fin pin wow air cap hat mid low box fox cub bus tag tar hop sky red one tap jin rex zip go'.split(' '));
 const cap=s=>/^(1[0-3]\d|243) \d{1,3}$/.test(s)?s.replace(' ','.'):/^\d+( \d+)+$/.test(s)?s.replace(/ /g,'-'):UP.has(s)||(s.length<4&&!LOW.has(s))||/\d/.test(s.split(' ')[0])||/^[^aeiouy ]{1,5}$/.test(s)?s.replace(/^\S+/,w=>w.toUpperCase()):s.replace(/(^|[ -])([a-z])/g,(_,a,b)=>a+b.toUpperCase());
 const show=(o,input)=>input?(/[A-Z]/.test(input)?input:cap(input)):o.nick===undefined||!o.code?cap(o.n):o.nick&&o.nick.length>3&&o.nick!==o.n&&!/\d/.test(o.nick)?cap(o.n)+' ('+cap(o.nick)+')':cap(o.n);
 const day=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
-const SLOTS=['pvt','ac','ifr','pvt','trip','ifr','kn'],byCat={};ALL.forEach((p,i)=>(byCat[p.c]??=[]).push(i));
 function mix(a,r){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-// Daily set: each category walks its whole shuffled deck before anything repeats.
-function daySet(d){const used={};return SLOTS.map(c=>{let per=SLOTS.filter(x=>x===c).length,at=d*per+(used[c]=(used[c]??-1)+1);if(c==='trip'){c=d%2?'al':'ap';at=Math.floor(d/2)}const deck=byCat[c];return mix(deck,rng(c.charCodeAt(0)*31+c.charCodeAt(1)))[at%deck.length]})}
-function freeSet(){const t={};return SLOTS.map(c=>c==='trip'?(Math.random()<.5?'al':'ap'):c).map(c=>(t[c]??=mix(byCat[c],Math.random)).pop())}
+// Daily set: walks the whole shuffled deck before anything repeats.
+const DECK=mix(ALL.map((_,i)=>i),rng(747));
+function daySet(d){return Array.from({length:7},(_,i)=>DECK[(d*7+i)%DECK.length])}
+function freeSet(){return mix(ALL.map((_,i)=>i),Math.random).slice(0,7)}
 function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
-let goal=0,alt=0,frame=0;
+let goal=0,alt=0,frame=0,busy=false;
 let S={view:'home',set:[],i:0,log:[],daily:false,miss:[]},end=0,tick=0;
 const LIM=25000,feet=n=>(n*100).toLocaleString('en-US')+' ft',total=()=>S.log.reduce((a,x)=>a+x.pts,0);
 function sky(){const t=total();$('ft').textContent=feet(t);goal=t;
@@ -142,13 +137,13 @@ const tier=n=>n>=70?'t3':n>=40?'t2':n?'t1':'t0';
 function view(v){S.view=v;$('pips').hidden=v==='home';$('app').classList.toggle('home',v==='home');$('pips').innerHTML=[0,1,2,3,4,5,6].map(i=>`<i class="${S.log[i]?tier(S.log[i].pts):v==='play'&&i===S.i?'now':''}"></i>`).join('');for(const x of['home','play','res','end'])$(x).hidden=x!==v;sky()}
 function home(){const d=load('rareair-day'),b=load('rareair-best');$('best').textContent=(d&&d.day===day()?`Today's flight: ${feet(d.pts)}. Only your first try is kept. `:'')+(b?`Your best: ${feet(b)}.`:'');view('home')}
 function start(daily){const d=day();S={view:'play',set:daily?daySet(d):freeSet(),i:0,log:[],daily,miss:[],day:d};ask()}
-function ask(left=LIM){const p=get(S.set[S.i]);$('num').textContent=`Prompt ${S.i+1} of 7`;$('q').textContent=p.q;$('ans').value='';$('msg').textContent='';view('play');$('ans').focus();end=Date.now()+left;clearInterval(tick);tick=setInterval(run,100);run()}
-function run(){const l=Math.max(0,end-Date.now());$('sec').textContent=Math.ceil(l/1000)+' s';$('bar').style.clipPath=`inset(0 ${100-Math.ceil(l/1000)*4}% 0 0)`;$('time').classList.toggle('low',l<7000);if(!l){const s=$('ans').value.trim(),m=s?match(get(S.set[S.i]),s):null;m?.o?done(m.o,s,m.fixed):done(null)}}
+function ask(left=LIM){const p=get(S.set[S.i]);$('num').textContent=`Prompt ${S.i+1} of 7`;$('q').textContent=p.q;$('ans').value='';$('msg').textContent='';S.last='';busy=false;$('anyway').hidden=true;view('play');$('ans').focus();end=Date.now()+left;clearInterval(tick);tick=setInterval(run_,100);run_()}
+function run_(){const l=Math.max(0,end-Date.now());$('sec').textContent=Math.ceil(l/1000)+' s';$('bar').style.clipPath=`inset(0 ${100-Math.ceil(l/1000)*4}% 0 0)`;$('time').classList.toggle('low',l<7000);if(!l){const s=$('ans').value.trim(),m=s?match(get(S.set[S.i]),s):null;m?.o?done(m.o,s,m.fixed):s.length>1&&s!==S.last?judge(s,0):done(null)}}
 function done(o,said,fixed){clearInterval(tick);const p=get(S.set[S.i]);S.log.push({q:p.q,said:o?show(o,fixed?null:said):'No answer',typed:fixed?said:'',pts:o?o.pts:0,id:p.id,key:o?norm(o.n).slice(0,60):''});result(o)}
-function result(o){const p=get(S.set[S.i]),l=S.log[S.i],top=p.list.filter(x=>x!==o).sort((a,b)=>b.pts-a.pts).slice(0,3);
+function result(o){const p=get(S.set[S.i]),l=S.log[S.i],top=mix([...p.list.filter(x=>x.top),...(p.big?p.T.flatMap(t=>t.list.filter(x=>x.pts>40&&x.pts<85)):[])].filter(x=>x!==o&&x.pts>Math.max(l.pts,30)),Math.random).slice(0,3);
   $('got').innerHTML='<b></b><span></span>';$('got').firstChild.textContent=l.pts?'+'+feet(l.pts):"Time's up";
-  $('got').lastChild.textContent=l.pts?(l.typed?`Read "${l.typed}" as `:'')+l.said+(l.pts>=100?': as rare as it gets.':l.pts>=70?': deep knowledge.':l.pts>=40?': solid, not obvious.':': everyone says that one.'):'No climb on this one.';
-  $('could').textContent='Would have climbed higher: '+top.map(x=>show(x)).join(', ')+'.';$('could').hidden=l.pts>=100;
+  $('got').lastChild.textContent=l.key?.startsWith('claim ')?`${l.said}: counted on your word.`:l.pts?(l.typed?`Read "${l.typed}" as `:'')+l.said+(l.pts>=100?': as rare as it gets.':l.pts>=70?': deep knowledge.':l.pts>=40?': solid, not obvious.':': a popular pick.'):'No climb on this one.';
+  $('could').textContent='Would have climbed higher: '+top.map(x=>show(x)).join(', ')+'.';$('could').hidden=!top.length;$('claim').hidden=!(!l.pts&&S.last);if(!l.pts&&S.last)$('claim').textContent=`"${S.last}" should count`;
   $('next').textContent=S.i<6?'Next prompt':'See your flight';view('res');$('next').focus({preventScroll:true})}
 const RANK=[[600,'Edge of space'],[500,'Spy plane territory'],[410,'Above the airliners'],[290,'Cruising with the jets'],[180,'Into the flight levels'],[100,'Solid cross-country'],[1,'Stayed in the pattern'],[0,'Never left the ramp']];
 function finish(){const t=total();if(S.daily){const d=load('rareair-day');if(!d||d.day!==S.day)save('rareair-day',{day:S.day,pts:t})}if(t>(load('rareair-best')||0))save('rareair-best',t);summary()}
@@ -165,10 +160,24 @@ async function online(){$('world').hidden=!S.daily;if(!S.daily)return;const s=S;
 $('sign').onsubmit=async e=>{e.preventDefault();const v=$('ini').value.toUpperCase().replace(/[^A-Z]/g,'');if(v.length!==3)return $('signmsg').textContent='Three letters, please.';$('signmsg').textContent='';
   try{world(await rpc('sign_flight',{p_day:S.day,p_player:me(),p_initials:v}));save('rareair-signed',S.day);$('sign').hidden=true}catch{$('signmsg').textContent="Those initials didn't go through. Try others."}};
 function summary(){const t=total();$('rank').textContent=`${RANK.find(r=>t>=r[0])[1]}: ${feet(t)}`;$('log').replaceChildren(...S.log.map(x=>{const li=document.createElement('li');for(const[g,s]of[['small',x.q],['span',x.said],['b',feet(x.pts)]]){const e=document.createElement(g);e.textContent=s;li.append(e)}return li}));
-  $('miss').textContent=S.miss.length?'Not in the logbook: '+S.miss.join(', ')+'. If one was right, the answer list needs it.':'';$('copy').textContent='Copy my score';view('end');profile();online()}
+  $('miss').textContent=S.miss.length?'Not in the logbook: '+S.miss.join(', ')+'. ':'';$('copy').textContent='Copy my score';view('end');profile();online()}
 $('daily').onclick=()=>start(true);$('free').onclick=$('again').onclick=()=>start(false);
 $('next').onclick=()=>{if(S.i<6){S.i++;ask()}else finish()};
-$('f').onsubmit=e=>{e.preventDefault();const s=$('ans').value.trim();if(!s||S.view!=='play')return;const m=match(get(S.set[S.i]),s);if(m?.o)return done(m.o,s,m.fixed);if(m?.maybe){$('msg').textContent='Close. Did you mean '+m.maybe.map(x=>show(x)).join(' or ')+'?';return $('ans').select()}if(!S.miss.includes(s))S.miss.push(s);$('msg').textContent=`"${s}" isn't in the logbook. Try another.`;$('ans').select()};
+const CLAIM=20;
+function claim(s){clearInterval(tick);S.miss=S.miss.filter(x=>x!==s);done({n:'claim '+s,pts:CLAIM},s)}
+// The game doesn't know this one: stop the clock and ask the AI judge. left = time to give back.
+async function judge(s,left){if(busy)return;busy=true;clearInterval(tick);const run=S,at=S.i;$('msg').textContent='Checking with the tower...';$('ans').disabled=$('go').disabled=true;let v=null;
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
+  try{const r=await fetch(API.replace('/rest/v1/rpc/','/functions/v1/judge'),{method:'POST',headers:{apikey:KEY,'content-type':'application/json'},body:JSON.stringify({q:get(S.set[S.i]).id,a:s,player:me()}),signal:c.signal});if(r.ok)v=await r.json()}catch{}finally{clearTimeout(t)}
+  busy=false;$('ans').disabled=$('go').disabled=false;if(S!==run||S.i!==at||S.view!=='play')return;
+  if(v?.ok)return done({n:s,pts:v.pts,judged:true},s);
+  S.last=v?.ok===false?'':s;if(!S.miss.includes(s))S.miss.push(s);
+  if(left<=0)return done(null);
+  $('msg').textContent=v?.ok===false?`The tower says "${s}" doesn't fit. Try another.`:`"${s}" isn't in the logbook yet. Try another, or count it.`;$('anyway').hidden=!S.last;
+  end=Date.now()+left;tick=setInterval(run_,100);$('ans').focus();$('ans').select()}
+$('anyway').onclick=()=>S.last&&claim(S.last);
+$('claim').onclick=()=>{const s=S.last,l=S.log[S.i];if(!s||l.pts)return;S.miss=S.miss.filter(x=>x!==s);Object.assign(l,{said:cap(s),pts:CLAIM,key:('claim '+norm(s)).slice(0,60)});S.last='';result(null);sky()};
+$('f').onsubmit=e=>{e.preventDefault();const s=$('ans').value.trim();if(!s||busy||S.view!=='play')return;const m=match(get(S.set[S.i]),s);if(m?.o)return done(m.o,s,m.fixed);judge(s,Math.max(1500,end-Date.now()))};
 $('copy').onclick=()=>{const t=`Rare Air${S.daily?'':' (random flight)'}: ${feet(total())}\n`+S.log.map(x=>x.pts>=70?'🟪':x.pts>=40?'🟦':x.pts?'⬜':'⬛').join('')+(window.claude||!location.protocol.startsWith('http')?'':'\n'+location.origin+location.pathname);navigator.clipboard.writeText(t).then(()=>$('copy').textContent='Copied',()=>$('copy').textContent="Couldn't copy here")};
 // scenery: a low-res canvas, scaled up 2x with hard pixels
 $('ticks').innerHTML=Array.from({length:17},(_,i)=>`<span style="bottom:calc(50% + ${i*64}px)">${(i*5000).toLocaleString('en-US')}</span>`).join('');
