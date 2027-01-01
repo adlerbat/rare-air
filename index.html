@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rare Air</title>
+<meta name="description" content="Seven aviation prompts a day. The rarer your answer, the higher you climb.">
+<meta property="og:title" content="Rare Air"><meta property="og:description" content="Seven aviation prompts a day. The rarer your answer, the higher you climb.">
+<meta name="claude:search" content="Rare Air is an aviation trivia game. Players get seven open-ended flying prompts, 25 seconds each, and climb higher for rarer correct answers, up to 70,000 feet. Close misspellings are corrected and daily scores are shared. It looks like a late 1980s pixel-art flight simulator, with a sprite airplane, dithered sky and beveled cockpit panel. A daily rare-answer word game in the style of Krillion, for pilots and avgeeks.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=Chakra+Petch:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1c1a17;--panel:#bdb7a2;--hi:#e6e1cf;--lo:#77715f;--red:#c22f1b;--yel:#f4bd3a;--cream:#fff3d2;--big:"Pixelify Sans","Courier New",monospace}
+*{box-sizing:border-box;min-width:0;border-radius:0!important}
+html,body{height:100%}
+body{margin:0;background:var(--panel);color:var(--ink);font:17px/1.45 "Chakra Petch","Trebuchet MS",sans-serif;overflow-x:clip}
+button,input{font:inherit;min-height:50px}
+button{cursor:pointer;padding:8px 18px;font-weight:600;font-size:19px;background:var(--red);color:#fff;border:3px solid;border-color:#ec7a5c #6e1509 #6e1509 #ec7a5c}
+button.alt{background:#d3cdb8;color:var(--ink);border-color:#f7f3e4 var(--lo) var(--lo) #f7f3e4}
+button:active{border-style:inset;transform:translateY(2px)}
+:focus-visible{outline:4px solid var(--ink);outline-offset:2px}
+canvas{display:block;image-rendering:pixelated}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{min-height:100%;display:flex;flex-direction:column}
+#scene{position:relative;flex:1 0 220px;overflow:hidden;background:#4a8fd0}
+#sky{position:absolute;left:0;top:0;width:100%;height:100%}
+#scene h1{position:absolute;left:14px;top:16px;margin:0;font:700 24px/1.2 var(--big);color:var(--cream);text-shadow:2px 2px 0 #1c1a17}
+.home #scene h1{left:0;right:0;top:15%;text-align:center;font-size:clamp(56px,17vw,96px);text-shadow:4px 4px 0 var(--red),8px 8px 0 #1c1a17}
+.home #tape,.home #alt{display:none}
+#tape{position:absolute;right:0;top:0;bottom:0;width:92px;background:#1c1a17;border-left:4px solid var(--hi);overflow:hidden;color:var(--cream)}
+#ticks{position:absolute;inset:0;transition:transform 1.4s steps(18)}
+#ticks span{position:absolute;left:0;right:8px;height:20px;margin-bottom:-10px;line-height:20px;font-size:16px;text-align:right}
+#ticks span::before{content:"";position:absolute;left:0;top:8px;width:12px;height:4px;background:var(--cream)}
+#alt{position:absolute;right:0;top:50%;width:132px;transform:translateY(-50%);background:var(--yel);border:4px solid #1c1a17;border-right:0;text-align:right;padding:6px 8px;font-size:15px;line-height:1.2}
+#alt b{display:block;font:600 21px/1.15 var(--big);white-space:nowrap}
+#card{position:relative;background:var(--panel);border-top:6px solid var(--hi);box-shadow:0 -4px 0 #1c1a17;padding:16px max(4vw,14px) 24px;min-height:370px}
+#card>div{max-width:640px;margin:auto}
+#card h2{font-family:var(--big);font-weight:600;font-size:clamp(25px,6.4vw,34px);line-height:1.15;margin:0 0 14px;text-wrap:balance}
+#card p{margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;gap:10px}.row button{flex:1 1 150px}
+#pips{display:flex;gap:6px;margin-bottom:14px!important}
+#pips i{flex:1;height:16px;background:#4b473b;border:3px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo)}
+#pips .now{background:#fff}#pips .t0{background:#1c1a17}#pips .t1{background:#4a8fd0}#pips .t2{background:var(--yel)}#pips .t3{background:#e0431f}
+.crt{background:#1c1a17;color:var(--cream);border:3px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);padding:16px 14px;margin-bottom:12px}
+</style>
+<main id="app" class="home">
+<section id="scene"><canvas id="sky" role="img" aria-label="Pixel art of a small airplane in the sky"></canvas><h1>Rare Air</h1><div id="tape"><div id="ticks"></div></div><div id="alt"><b id="ft">0 ft</b><span id="leg">On the ground</span></div></section>
+<section id="card">
+<style>
+#time{height:16px;background:#1c1a17;margin-top:12px}
+#time i{display:block;height:100%;width:100%;background:repeating-linear-gradient(90deg,var(--yel) 0 calc(4% - 3px),#1c1a17 calc(4% - 3px) 4%)}
+#time.low i{background:repeating-linear-gradient(90deg,#e0431f 0 calc(4% - 3px),#1c1a17 calc(4% - 3px) 4%)}
+.meta{display:flex;justify-content:space-between;font-size:17px;margin-bottom:10px;color:var(--yel)}
+#card #q{margin:0;min-height:2.3em}
+form{display:flex;gap:8px}
+#ans{flex:1;width:100%;border:3px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);padding:6px 12px;background:#fff;color:var(--ink);font-size:20px}
+#msg{min-height:26px;margin-top:8px!important;color:#7d1606}
+#got{font-size:19px;margin:0!important}#got b{font:600 clamp(36px,10vw,48px)/1.15 var(--big);display:block;color:var(--yel)}
+.log{list-style:none;margin:0 0 14px;padding:0}
+.log li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:7px 0;border-bottom:3px dotted var(--lo)}
+.log small{font-size:15px;grid-column:1/-1}
+.note{font-size:16px}
+#prof{width:100%;height:150px}
+.nums{display:flex;color:var(--cream)}.nums span{flex:1;text-align:right;padding-right:2px}
+#card #rank{margin-bottom:12px}
+</style>
+<div id="pips" aria-hidden="true"></div>
+<div id="home"><div class="crt"><h2>Rarer answers climb higher</h2>
+<p style="margin:0">Seven flying prompts, 25 seconds each. A correct answer everyone knows gets you off the runway. One almost nobody thinks of is worth 10,000 ft. Ceiling is 70,000.</p></div>
+<div class="row"><button id="daily">Fly today's 7</button><button id="free" class="alt">Random flight</button></div>
+<p class="note" id="best" style="margin-top:14px"></p></div>
+<div id="play" hidden><div class="crt"><div class="meta"><span id="num"></span><span id="sec"></span></div><h2 id="q"></h2><div id="time"><i id="bar"></i></div></div><form id="f"><input id="ans" aria-label="Your answer" placeholder="Your answer" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button>Send</button></form><p id="msg" role="status"></p></div>
+<div id="res" hidden><div class="crt"><p id="got" role="status"></p></div><p id="could"></p><button id="next">Next prompt</button></div>
+<div id="end" hidden><h2 id="rank"></h2><div class="crt" style="padding:10px"><canvas id="prof" role="img" aria-label="Your climb, prompt by prompt"></canvas><div class="nums"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span></div></div><style>
+#pct{margin:0!important;font-size:19px;color:var(--yel)}
+#hist{display:flex;align-items:flex-end;gap:3px;height:84px;margin-top:12px}#hist i{flex:1;background:#4a8fd0}#hist .me{background:#e0431f}
+.ends{display:flex;justify-content:space-between;font-size:14px}
+#top{list-style:none;margin:6px 0 0;padding:0;font:600 20px/1.45 var(--big)}#top li{display:grid;grid-template-columns:2em 1fr auto}#top .me{color:var(--yel)}
+#tophead{margin:14px 0 0!important}
+#sign{flex-wrap:wrap;align-items:center;margin-bottom:12px}#sign label{flex:1 1 150px}#ini{width:104px;text-align:center;text-transform:uppercase;border:3px solid var(--lo);background:#fff;color:var(--ink);font-size:20px}#signmsg{flex-basis:100%;margin:0!important;color:#7d1606}
+</style><div id="world" hidden><div class="crt"><p id="pct" role="status"></p><div id="histbox" hidden><div id="hist"></div><div class="ends"><span>0 ft</span><span>Today's pilots</span><span>70,000 ft</span></div></div><p id="tophead" hidden>Top pilots today</p><ol id="top"></ol></div>
+<form id="sign" hidden><label for="ini">Sign the board with 3 initials</label><input id="ini" maxlength="3" autocomplete="off" autocorrect="off" spellcheck="false"><button>Sign</button><p id="signmsg" role="status"></p></form></div>
+<ul class="log" id="log"></ul><p class="note" id="miss"></p>
+<div class="row"><button id="copy">Copy my score</button><button id="again" class="alt">Random flight</button></div>
+<p class="note" style="margin-top:14px">Points are a set estimate of how rare each answer is. Today's flight sends your score, answers and a random player ID to the shared board. No name or email.</p></div>
+</section></main>
+<script src="data.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),norm=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9 ]/g,(c)=>/[-\/.,&]/.test(c)?' ':'').trim();
+// Prompts compile on first use. "ix" prompts point into a shared table, "a" prompts carry their own list.
+const rows={};for(const t in TABLES)rows[t]=TABLES[t].map(([a,f])=>({al:a.split('|'),f}));
+const DULL=new Set('north south east west northern southern eastern western central city metro metropolitan john saint santa force base army naval station memorial national executive general island islands river lake valley area port airpark airfield'.split(' '));
+const ALL=PROMPTS,cache=new Map(),T5=n=>Math.round(n/5)*5;
+function get(i){if(cache.has(i))return cache.get(i);const p=ALL[i],drop=new Set(p.d.split(' ')),long=[...drop].filter(d=>d.length>6),
+  strip=s=>norm(s).split(/\s+/).filter(w=>!drop.has(w)&&!(w.length>6&&long.some(d=>dist(w,d)<2))).join('');
+  const m=new Map(),list=[],bad=new Set(),put=(al,pts,nick)=>{const o={n:al[0],nick,pts,code:!!p.t};if(p.t==='ap')o.n=o.n.toUpperCase();list.push(o);for(const a of al)for(const key of[norm(a).replace(/ /g,''),strip(a)])if(key&&!m.has(key))m.set(key,o)};
+  if(p.a)p.a.split(';').forEach(t=>{const k=t.indexOf(':');t.slice(k+1).split(',').forEach(x=>{const al=x.split('|');put(al,+t.slice(0,k))})});
+  else{const R=rows[p.t],mine=p.ix.map(i=>R[i]).sort((a,b)=>a.f-b.f),lo=mine[0].f,hi=mine.at(-1).f,N=mine.length-1;
+    mine.forEach((x,i)=>put(x.al,Math.max(10,Math.min(100,T5(10+90*(.6*(x.f-lo)/(hi-lo||1)+.4*i/N)))),p.t==='ap'?x.al.at(-1):x.al[1]));
+    if(p.t==='ap')list.forEach((o,i)=>{for(const w of norm(mine[i].al.at(-1)).split(/\s+/))if(w.length>3&&!drop.has(w)&&!DULL.has(w)&&!m.has(w))m.set(w,o)});
+    const inn=new Set(p.ix);R.forEach((x,i)=>{if(!inn.has(i))for(const a of x.al){const k=norm(a).replace(/ /g,'');if(!m.has(k))bad.add(k)}})}
+  const o={id:p.id,q:p.q,strip,m,list,bad,ap:p.t==='ap'};cache.set(i,o);return o}
+function dist(a,b){let p2,p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++){const same=a[i-1]===b[j-1];c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(same?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c[j]=Math.min(c[j],p2[j-2]+1)}p2=p;p=c}return p[b.length]}
+// Real things that are wrong answers, so autocorrect never turns them into a right one.
+const WRONG=new Set('southwest delta united american alaska spirit frontier jetblue hawaiian allegiant breeze avelo suncountry skywest envoy horizon airbus boeing embraer bombardier dassault gulfstream learjet convair'.split(' '));
+const digits=x=>x.replace(/\D/g,''),letters=x=>x.replace(/\d/g,'');
+// Returns {o} for a match, {o,fixed:true} for a corrected one, {maybe:[a,b]} for a tie, or null.
+function match(p,s){const full=norm(s).replace(/ /g,''),k=p.strip(s),hit=x=>x&&p.m.get(x);
+  let o=hit(full)||hit(k)||hit(k.replace(/e?s$/,''))||hit(k+'s')||hit(k.replace(/(\d)[a-z]$/,'$1'));if(o)return{o};
+  for(const w of norm(s).replace(/\b([a-z]{1,3}) (?=\d)/g,'$1').split(/\s+/))if(/\d{2}/.test(w)&&w.length>2&&(o=hit(w)||hit(w.replace(/(\d)[a-z]{1,2}$/,'$1'))))return{o};
+  if(WRONG.has(full)||WRONG.has(k)||p.bad.has(full)||p.bad.has(k))return null;
+  let best=99,found=new Set();
+  for(const q of new Set([k,full])){const L=letters(q).length;if(L<4)continue;
+    for(const[x,v]of p.m){const X=letters(x).length;if(X<4||digits(x)!==digits(q))continue;const n=Math.min(L,X),max=n>=11?3:n>=7?2:1;if(Math.abs(q.length-x.length)>max)continue;
+      const d=dist(q,x);if(d>max||(d>1&&q[0]!==x[0]))continue;if(d<best){best=d;found=new Set([v])}else if(d===best)found.add(v)}}
+  const f=[...found];return!f.length?null:f.length===1?{o:f[0],fixed:true}:{maybe:f.slice(0,3)}}
+const find=(p,s)=>match(p,s)?.o;
+const UP=new Set('papi vasi reil waas atis awos asos adiz trsa hirl malsr odals nasa iata icao aopa nbaa easa natca alpa egpws taws tcas rvsm metar taf elt'.split(' ')),LOW=new Set('fan tie oil fog ice hub fin pin wow air cap hat mid low box fox cub bus tag tar hop sky red one tap jin rex zip go'.split(' '));
+const cap=s=>UP.has(s)||(s.length<4&&!LOW.has(s))||/\d/.test(s.split(' ')[0])||/^[^aeiouy ]{1,5}$/.test(s)?s.replace(/^\S+/,w=>w.toUpperCase()):s.replace(/(^|[ -])([a-z])/g,(_,a,b)=>a+b.toUpperCase());
+const show=(o,input)=>input?(/[A-Z]/.test(input)?input:cap(input)):o.nick===undefined||!o.code?cap(o.n):o.nick&&o.nick.length>3&&o.nick!==o.n&&!/\d/.test(o.nick)?cap(o.n)+' ('+cap(o.nick)+')':cap(o.n);
+const day=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
+const SLOTS=['kn','ac','ap','kn','al','ac','kn'],byCat={};ALL.forEach((p,i)=>(byCat[p.c]??=[]).push(i));
+function mix(a,r){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+// Daily set: each category walks its whole shuffled deck before anything repeats.
+function daySet(d){const used={};return SLOTS.map(c=>{const deck=byCat[c],per=SLOTS.filter(x=>x===c).length,at=d*per+(used[c]=(used[c]??-1)+1);return mix(deck,rng(c.charCodeAt(0)*31+c.charCodeAt(1)))[at%deck.length]})}
+function freeSet(){const t={};return SLOTS.map(c=>(t[c]??=mix(byCat[c],Math.random)).pop())}
+function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+let goal=0,alt=0,frame=0;
+let S={view:'home',set:[],i:0,log:[],daily:false,miss:[]},end=0,tick=0;
+const LIM=25000,feet=n=>(n*100).toLocaleString('en-US')+' ft',total=()=>S.log.reduce((a,x)=>a+x.pts,0);
+function sky(){const t=total();$('ft').textContent=feet(t);goal=t;
+  $('ticks').style.transform=`translateY(${t/50*64}px)`;$('leg').textContent=t>=600?'Edge of space':t>=450?'Above the jets':t>=180?'Flight levels':t>0?'Climbing':'On the ground'}
+const tier=n=>n>=70?'t3':n>=40?'t2':n?'t1':'t0';
+function view(v){S.view=v;$('pips').hidden=v==='home';$('app').classList.toggle('home',v==='home');$('pips').innerHTML=[0,1,2,3,4,5,6].map(i=>`<i class="${S.log[i]?tier(S.log[i].pts):v==='play'&&i===S.i?'now':''}"></i>`).join('');for(const x of['home','play','res','end'])$(x).hidden=x!==v;sky()}
+function home(){const d=load('rareair-day'),b=load('rareair-best');$('best').textContent=(d&&d.day===day()?`Today's flight: ${feet(d.pts)}. Only your first try is kept. `:'')+(b?`Your best: ${feet(b)}.`:'');view('home')}
+function start(daily){const d=day();S={view:'play',set:daily?daySet(d):freeSet(),i:0,log:[],daily,miss:[],day:d};ask()}
+function ask(left=LIM){const p=get(S.set[S.i]);$('num').textContent=`Prompt ${S.i+1} of 7`;$('q').textContent=p.q;$('ans').value='';$('msg').textContent='';view('play');$('ans').focus();end=Date.now()+left;clearInterval(tick);tick=setInterval(run,100);run()}
+function run(){const l=Math.max(0,end-Date.now());$('sec').textContent=Math.ceil(l/1000)+' s';$('bar').style.clipPath=`inset(0 ${100-Math.ceil(l/1000)*4}% 0 0)`;$('time').classList.toggle('low',l<7000);if(!l){const s=$('ans').value.trim(),m=s?match(get(S.set[S.i]),s):null;m?.o?done(m.o,s,m.fixed):done(null)}}
+function done(o,said,fixed){clearInterval(tick);const p=get(S.set[S.i]);S.log.push({q:p.q,said:o?show(o,fixed?null:said):'No answer',typed:fixed?said:'',pts:o?o.pts:0,id:p.id,key:o?norm(o.n).slice(0,60):''});result(o)}
+function result(o){const p=get(S.set[S.i]),l=S.log[S.i],top=p.list.filter(x=>x!==o).sort((a,b)=>b.pts-a.pts).slice(0,3);
+  $('got').innerHTML='<b></b><span></span>';$('got').firstChild.textContent=l.pts?'+'+feet(l.pts):"Time's up";
+  $('got').lastChild.textContent=l.pts?(l.typed?`Read "${l.typed}" as `:'')+l.said+(l.pts>=100?': as rare as it gets.':l.pts>=70?': deep knowledge.':l.pts>=40?': solid, not obvious.':': everyone says that one.'):'No climb on this one.';
+  $('could').textContent='Would have climbed higher: '+top.map(x=>show(x)).join(', ')+'.';$('could').hidden=l.pts>=100;
+  $('next').textContent=S.i<6?'Next prompt':'See your flight';view('res');$('next').focus({preventScroll:true})}
+const RANK=[[600,'Edge of space'],[500,'Spy plane territory'],[410,'Above the airliners'],[290,'Cruising with the jets'],[180,'Into the flight levels'],[100,'Solid cross-country'],[1,'Stayed in the pattern'],[0,'Never left the ramp']];
+function finish(){const t=total();if(S.daily){const d=load('rareair-day');if(!d||d.day!==S.day)save('rareair-day',{day:S.day,pts:t})}if(t>(load('rareair-best')||0))save('rareair-best',t);summary()}
+const API='https://alcvgxrwkjgvekjrqvte.supabase.co/rest/v1/rpc/',KEY='sb_publishable_gG3PIi6zKmcllrj6hucunQ_mE5XHnto';
+function me(){let id=load('rareair-me');if(!id){id=crypto.randomUUID?.()||'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(+c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>+c/4).toString(16));save('rareair-me',id)}return id}
+async function rpc(fn,body){const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);try{const r=await fetch(API+fn,{method:'POST',headers:{apikey:KEY,'content-type':'application/json'},body:JSON.stringify(body),signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json()}finally{clearTimeout(t)}}
+function world(b){$('pct').textContent=b.players<2?"You're the first pilot in today.":`Higher than ${Math.round(b.below/(b.players-1)*100)}% of today's ${b.players.toLocaleString('en-US')} pilots`;
+  const mx=Math.max(...b.hist),mine=Math.min(13,Math.floor(b.pts/50));$('hist').replaceChildren(...b.hist.map((n,i)=>{const e=document.createElement('i');e.style.height=Math.max(3,n/mx*100)+'%';if(i===mine)e.className='me';return e}));$('histbox').hidden=false;
+  $('top').replaceChildren(...b.top.map((t,i)=>{const li=document.createElement('li');if(t.me)li.className='me';for(const x of[i+1,t.i,feet(t.p)]){const e=document.createElement('span');e.textContent=x;li.append(e)}return li}));$('tophead').hidden=!b.top.length;
+  if(b.shares)b.shares.forEach((x,i)=>{const l=S.log[i];if(l.pts&&x.of>=20)$('log').children[i].children[1].textContent=l.said+`, ${Math.max(1,Math.round(x.n/x.of*100))}% of pilots said this`})}
+async function online(){$('world').hidden=!S.daily;if(!S.daily)return;const s=S;$('histbox').hidden=$('tophead').hidden=$('sign').hidden=true;$('top').replaceChildren();$('pct').textContent='Radioing in your score...';
+  try{const b=await rpc('fly',{p_day:S.day,p_player:me(),p_picks:S.log.map(l=>({q:l.id,a:l.key,p:l.pts}))});if(S!==s||S.view!=='end')return;world(b);$('sign').hidden=load('rareair-signed')===S.day}
+  catch{if(S===s)$('pct').textContent=window.claude?'Shared scores run on the public site, not in this preview.':"Can't reach the scoreboard right now. Your flight is saved on this device."}}
+$('sign').onsubmit=async e=>{e.preventDefault();const v=$('ini').value.toUpperCase().replace(/[^A-Z]/g,'');if(v.length!==3)return $('signmsg').textContent='Three letters, please.';$('signmsg').textContent='';
+  try{world(await rpc('sign_flight',{p_day:S.day,p_player:me(),p_initials:v}));save('rareair-signed',S.day);$('sign').hidden=true}catch{$('signmsg').textContent="Those initials didn't go through. Try others."}};
+function summary(){const t=total();$('rank').textContent=`${RANK.find(r=>t>=r[0])[1]}: ${feet(t)}`;$('log').replaceChildren(...S.log.map(x=>{const li=document.createElement('li');for(const[g,s]of[['small',x.q],['span',x.said],['b',feet(x.pts)]]){const e=document.createElement(g);e.textContent=s;li.append(e)}return li}));
+  $('miss').textContent=S.miss.length?'Not in the logbook: '+S.miss.join(', ')+'. If one was right, the answer list needs it.':'';$('copy').textContent='Copy my score';view('end');profile();online()}
+$('daily').onclick=()=>start(true);$('free').onclick=$('again').onclick=()=>start(false);
+$('next').onclick=()=>{if(S.i<6){S.i++;ask()}else finish()};
+$('f').onsubmit=e=>{e.preventDefault();const s=$('ans').value.trim();if(!s||S.view!=='play')return;const m=match(get(S.set[S.i]),s);if(m?.o)return done(m.o,s,m.fixed);if(m?.maybe){$('msg').textContent='Close. Did you mean '+m.maybe.map(x=>show(x)).join(' or ')+'?';return $('ans').select()}if(!S.miss.includes(s))S.miss.push(s);$('msg').textContent=`"${s}" isn't in the logbook. Try another.`;$('ans').select()};
+$('copy').onclick=()=>{const t=`Rare Air${S.daily?'':' (random flight)'}: ${feet(total())}\n`+S.log.map(x=>x.pts>=70?'🟪':x.pts>=40?'🟦':x.pts?'⬜':'⬛').join('')+(window.claude||!location.protocol.startsWith('http')?'':'\n'+location.origin+location.pathname);navigator.clipboard.writeText(t).then(()=>$('copy').textContent='Copied',()=>$('copy').textContent="Couldn't copy here")};
+// scenery: a low-res canvas, scaled up 2x with hard pixels
+$('ticks').innerHTML=Array.from({length:17},(_,i)=>`<span style="bottom:calc(50% + ${i*64}px)">${(i*5000).toLocaleString('en-US')}</span>`).join('');
+const PAL={r:'#c22f1b',w:'#fff3d2',g:'#a8a08c',b:'#3b6ea5',k:'#1c1a17',y:'#f4bd3a'};
+const PLANE=`rrr
+.rrr......wwwwwwwwwwwwwwww
+.rrrr.....ggggggggggggggww
+..rrrr.......gkbbkbbbk
+..rrrrr......kbbbkbbbbk
+wwwwwwwwwwwwwwwwwwwwwwwwwwwwww
+ggwwwwwwwwwwwwwwwwwwwwwwwwwwwwy
+..rrrrrrrrrrrrrrrrrrrrrrrrrrrry
+....ggwwwwwwwwwwwwwwwwwwwwwwwww
+........ggggggwwwwwwwwwwwwwgg
+..............gggggggggggg
+...............k........k
+..............kkk......kkk
+..............kgk......kgk
+..............kkk......kkk`.split('\n');
+const JET=`r
+rr
+wwwwwwwwwwwwwwww
+.wbwbwbwbwbwbwwbk
+..wwwwwwwwwwwwww
+......ggg
+.....ggg`.split('\n'),BAL=`..www
+.wwwww
+wwwwwwg
+wwwwwwg
+.wwwwg
+..wwg
+...k
+...k
+..rrr
+..rrr`.split('\n'),BIRD=['k...k','.k.k','..k'];
+// Scale2x: doubles a sprite and rounds its corners
+function x2(rows){const w=Math.max(...rows.map(r=>r.length)),P=(x,y)=>rows[y]?.[x]||'.',out=[];for(let y=0;y<rows.length;y++){let a='',b='';for(let x=0;x<w;x++){const p=P(x,y),u=P(x,y-1),d=P(x,y+1),l=P(x-1,y),q=P(x+1,y);a+=(l===u&&l!==d&&u!==q?u:p)+(u===q&&u!==l&&q!==d?q:p);b+=(d===l&&d!==q&&l!==u?l:p)+(q===d&&q!==u&&d!==l?d:p)}out.push(a,b)}return out}
+const PLANE2=x2(PLANE),JET2=x2(JET),BAL2=x2(BAL),BIRD2=x2(BIRD);
+const BAY=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5],SKY=['#f6d79a','#a9cfe0','#6fb0dc','#4a8fd0','#3a73ba','#33599f','#3a4586','#33306a','#231f4c','#151230','#0b0918'].map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
+const cv=$('sky'),cx=cv.getContext('2d'),PX=2,still=matchMedia('(prefers-reduced-motion:reduce)').matches,rr=rng(11);
+const CL=Array.from({length:15},(_,i)=>({a:18+i*21+rr()*8,x:rr(),w:44+Math.floor(rr()*44),v:.1+rr()*.24})),ST=Array.from({length:90},()=>[rr(),rr(),rr()]);
+function spr(g,rows,x,y,tilt=0){for(const edge of[1,0])rows.forEach((row,j)=>{for(let i=0;i<row.length;i++){const c=row[i];if(c==='.'||c===undefined)continue;const X=x+i,Y=y+j-(tilt?Math.floor(i/tilt):0);if(edge){if(rows!==PLANE2)continue;g.fillStyle='#1c1a17';g.fillRect(X-1,Y,3,1);g.fillRect(X,Y-1,1,3)}else{g.fillStyle=PAL[c];g.fillRect(X,Y,1,1)}}})}
+function cloud(g,x,y,w){const B=[[.17,.72,.13],[.34,.5,.18],[.55,.42,.22],[.74,.6,.16],[.88,.76,.1]],h=w*.42;x=Math.round(x);
+  for(const[dy,c]of[[2,'#bdb7a2'],[0,'#e4dccb'],[-3,'#fffaf0']]){g.fillStyle=c;for(let j=0;j<h;j++){const Y=j+dy;let a=1e9,b=-1e9;for(const[cx0,cy0,q]of B){const R=q*w,d=j-cy0*h;if(Math.abs(d)<R){const e=Math.sqrt(R*R-d*d);a=Math.min(a,cx0*w-e);b=Math.max(b,cx0*w+e)}}if(b>a)g.fillRect(x+Math.round(a),Math.round(y+Y),Math.round(b-a),1)}}}
+function draw(){const b=cv.getBoundingClientRect(),W=Math.ceil(b.width/PX),H=Math.ceil(b.height/PX);if(!W||!H)return;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  const K=3.2,im=cx.createImageData(W,H),D=im.data;
+  for(let y=0;y<H;y++){const f=Math.min(SKY.length-1.01,(alt+(H-y)*.28)/720*(SKY.length-1)),n=Math.floor(f),t=(f-n)*16;for(let x=0;x<W;x++){const c=SKY[t>BAY[(y&3)*4+(x&3)]+.5?n+1:n],o=(y*W+x)*4;D[o]=c[0];D[o+1]=c[1];D[o+2]=c[2];D[o+3]=255}}
+  cx.putImageData(im,0,0);
+  const at=a=>Math.round(H*.5-(a-alt)*K);
+  if(alt>380){const n=Math.min(90,(alt-380)/2);cx.fillStyle='#fff3d2';for(let i=0;i<n;i++)if((frame+i*7)%40>3)cx.fillRect(Math.floor(ST[i][0]*W),Math.floor(ST[i][1]*H),ST[i][2]>.9?2:1,1)}
+  const sx=Math.floor(W*.14),sy=at(110);cx.fillStyle='#f4bd3a';for(let j=-14;j<=14;j++){const q=Math.round(Math.sqrt(205-j*j));cx.fillRect(sx-q,sy+j,q*2+1,1)}
+  const gy=Math.round(H-26+alt*K);
+  if(gy<H+100){const hill=(par,base,amp,len,col)=>{cx.fillStyle=col;const off=Math.round(H-26+alt*par);for(let x=0;x<W;x+=1){const h=base+Math.round((Math.sin(x/len)+Math.sin(x/len*2.3+1)*.5)*amp);cx.fillRect(x,off-h,1,h+120)}};
+    hill(1.6,52,14,38,'#8486ad');hill(2,38,12,26,'#6a6f9c');hill(2.6,20,8,19,'#57775a');
+    const F=(c,x,y,w,h)=>{cx.fillStyle=c;cx.fillRect(Math.round(x),y,w,h)};F('#8a9a4a',0,gy-6,W,160);F('#a3b25c',0,gy-6,W,1);F('#55534d',0,gy+4,W,18);F('#77736a',0,gy+4,W,1);for(let x=-(frame*(alt>0?4:0)%28);x<W;x+=28)F('#fff3d2',x,gy+12,14,2);
+    const tx=W-36;F('#a8a08c',tx,gy-42,10,38);F('#77715f',tx+7,gy-42,3,38);F('#1c1a17',tx-7,gy-54,24,14);F('#6fb0dc',tx-5,gy-51,20,8);F('#c8e6f2',tx-4,gy-51,4,8);F('#1c1a17',tx+5,gy-51,1,8);F('#c22f1b',tx-5,gy-57,20,3);F('#1c1a17',tx+4,gy-66,1,9)}
+  for(const c of CL){const span=W+c.w*2,x=((c.x*span-frame*c.v*(alt>0?3:1))%span+span)%span-c.w;cloud(cx,x,at(c.a),c.w)}
+  const fly=(g,a,v,w)=>spr(cx,g,Math.floor((frame*v)%(W+w*2))-w,at(a));
+  fly(BIRD2,40,.6,28);fly(BIRD2,43,.6,12);fly(JET2,350,1.8,40);{const x=Math.floor((frame*1.8)%(W+80))-40,y=at(350);cx.fillStyle='#fff3d2';cx.fillRect(x-54,y+7,50,2)}
+  spr(cx,BAL2,Math.floor(W*.12+Math.sin(frame/30)*6),at(600));
+  const home=S.view==='home',free=home?W:W-46,px=Math.round(free/2-32),f=Math.min(1,alt/25),py=Math.round((gy-14)*(1-f)+(H*.5-14)*f)+(alt>0&&frame%16>8?1:0),climb=goal-alt>3;
+  spr(cx,PLANE2,px,py,climb?6:0);
+  const hub=px+62,hy=py+13-(climb?10:0),L=frame%2?11:5;cx.fillStyle='#1c1a17';cx.fillRect(hub,hy-L,1,L*2+1)}
+function step(){frame++;if(still)alt=goal;else if(Math.abs(goal-alt)<1)alt=goal;else alt+=Math.sign(goal-alt)*Math.max(1,Math.abs(goal-alt)*.1);draw()}
+function profile(){const c=$('prof'),g=c.getContext('2d'),W=c.width=Math.floor(c.clientWidth/2),H=c.height=75,Y=p=>H-2-Math.round(p/700*(H-7));let y0=Y(0),t=0;
+  g.fillStyle='#4b473b';for(const a of[200,400,600])for(let x=0;x<W;x+=4)g.fillRect(x,Y(a),2,1);
+  S.log.forEach((l,i)=>{t+=l.pts;const x0=Math.round(i*W/7),x1=Math.round((i+1)*W/7),y1=Y(t),col=l.pts>=70?'#e0431f':l.pts>=40?'#f4bd3a':l.pts?'#4a8fd0':'#a8a08c';
+    for(let x=x0;x<x1;x++){const y=Math.round(y0+(y1-y0)*(x-x0+1)/(x1-x0));g.fillStyle=col;for(let k=y+2;k<H;k++)if((x+k)%2===0)g.fillRect(x,k,1,1);g.fillStyle='#fff3d2';g.fillRect(x,y,1,2)}
+    g.fillStyle=col;g.fillRect(x1-4,y1-2,4,4);y0=y1})}
+setInterval(step,still?400:66);new ResizeObserver(draw).observe(cv);
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,left:Math.max(1,end-Date.now())}));
+const boot=d=>{if(d?.S?.set){S=d.S;if(S.view==='play')return ask(d.left);if(S.view==='res')return result(null);if(S.view==='end')return summary()}home()};
+window.__t={ALL,find,match,get,daySet,world};
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>
